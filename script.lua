@@ -377,7 +377,7 @@ local function farmCocoa()
         end
         repeat wait()
             tween(CFrame.new(_anemyPos or anemy.HumanoidRootPart.Position) * CFrame.new(0,30,0),false)
-            equipTool("Sword")
+            equipTool("Melee")
             spawn(function()
                 bringMob(anemy)
             end)
@@ -397,7 +397,7 @@ local function getCup()
             repeat wait()
                 if Elite and Elite:FindFirstChild("Humanoid") then
                     tween(CFrame.new(Elite:FindFirstChild("HumanoidRootPart").Position) * CFrame.new(0,30,0), false)
-                    equipTool("Sword")
+                    equipTool("Melee")
                     attack()
                 else
                     break
@@ -438,7 +438,7 @@ local function doDgQuest() -- ทำเควสตีมอนให้คร�
             end
             repeat wait()
                 tween(CFrame.new(_anemyPos or anemy.HumanoidRootPart.Position) * CFrame.new(0,30,0),false)
-                equipTool("Sword")
+                equipTool("Melee")
                 spawn(function()
                     bringMob(anemy)
                 end)
@@ -458,7 +458,7 @@ local function attackDoughKing()
 
             if targetBoss and targetBoss:FindFirstChild("Humanoid") then
                 tween(CFrame.new(targetBoss.HumanoidRootPart.Position) * CFrame.new(0,30,0), false)
-                equipTool("Sword")
+                equipTool("Melee")
                 attack()
             else
                 break
