@@ -1,6 +1,7 @@
 -- getgenv().Configs = {
+--     ["Mode"] = "mir", -- valk, mir (valk คือหาหมวก | mir คือหากระจก)
 --     ["Main"] = { -- ไอดีหลักหาของเสกบอส
---         "username"
+--         "XxStarBladeCodexX"
 --     },
 -- }
 
@@ -194,6 +195,17 @@ local function attack()
     end)
 end
 
+local attCD = 0.1
+
+spawn(function()
+    while true do
+        if player.Character then
+            attack()
+        end
+        task.wait(attCD or 0.01)
+    end
+end)
+
 local function checkItem(itemList_)
     local InventoryController = require(ReplicatedStorage.Controllers.UI.Inventory)
     local ItemReplication = require(ReplicatedStorage.Util.ItemReplication)
@@ -348,7 +360,7 @@ local function collectChest()
     if not Nearest or not Nearest.Parent then return end
 
     if Nearest then
-        tween(Nearest:GetPivot(), false)
+        tween(Nearest:GetPivot(), true)
         humanoid.Jump = true
     end
 end
@@ -381,7 +393,7 @@ local function farmCocoa()
             spawn(function()
                 bringMob(anemy)
             end)
-            attack()
+            attCD = nil
         until anemy.Humanoid.Health <= 0 or not anemy
         -- isTweening = false
     end)
@@ -395,19 +407,19 @@ local function getCup()
         
         pcall(function()
             repeat wait()
-                if Elite and Elite:FindFirstChild("Humanoid") then
+                if (Elite and Elite:FindFirstChild("Humanoid") and Elite:FindFirstChild("Humanoid").Health > 0) then
                     tween(CFrame.new(Elite:FindFirstChild("HumanoidRootPart").Position) * CFrame.new(0,30,0), false)
                     equipTool("Melee")
-                    attack()
+                    attCD = nil
                 else
-                    break
+                    return
                 end
             until not Elite
         end)
 
         wait(0.5)
         isTweening = false
-    else
+    elseif getgenv().Configs["Mode"] == "mir" then
         local itemList = {{name = "Cocoa", id = 599}}
         local count = checkItem(itemList)
 
@@ -416,6 +428,8 @@ local function getCup()
         else
             collectChest()
         end
+    else
+        collectChest()
     end
 end
 
@@ -442,7 +456,7 @@ local function doDgQuest() -- ทำเควสตีมอนให้คร�
                 spawn(function()
                     bringMob(anemy)
                 end)
-                attack()
+                attCD = nil
             until anemy.Humanoid.Health <= 0 or not anemy
             -- isTweening = false
         end
@@ -459,7 +473,7 @@ local function attackDoughKing()
             if targetBoss and targetBoss:FindFirstChild("Humanoid") then
                 tween(CFrame.new(targetBoss.HumanoidRootPart.Position) * CFrame.new(0,30,0), false)
                 equipTool("Melee")
-                attack()
+                attCD = nil
             else
                 break
             end
@@ -470,60 +484,151 @@ local function attackDoughKing()
 
 end
 
--- getgenv().Enable = true
+if getgenv().Configs["Mode"] == "mir" then
+    -- main
+    while getgenv().Flags["Main"] do wait()
 
--- main
+        if getConnectBoss({"Dough King"}) then
+            attackDoughKing()
+        elseif hasChalice() then
+            if getDgQuest() > 0 then
+                doDgQuest()
+            else
+                equipTool("Sweet Chalice")
+                task.wait(1)
+                ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("CommF_"):InvokeServer("CakePrinceSpawner", true)
+            end
+        elseif hasCup() then -- มีถ้วย แต่ยังไม่มีของคราฟถ้วยเสกบอส
+            local itemList = {{name = "Cocoa", id = 599}}
+            local count = checkItem(itemList)
+            if hasCup() and count >= 10 then
+                ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("CommF_"):InvokeServer("SweetChaliceNpc") -- คราฟถ้วย
+            else
+                farmCocoa()
+            end
+        elseif (not hasCup() and not hasChalice()) then -- ถ้าไม่มีถ้วยเลยจะเข้าเงื่อนไขนี้
+            getCup()
+        end
 
-while getgenv().Flags["Main"] do wait()
+        -- isTweening = false
 
-    if getConnectBoss({"Dough King"}) then
-        attackDoughKing()
-    elseif hasChalice() then
-        if getDgQuest() > 0 then
+    end
+
+    -- farm
+    while getgenv().Flags["Farm"] do wait()
+
+        if getConnectBoss({"Dough King"}) then
+            attackDoughKing()
+        elseif getDgQuest() > 50 then
             doDgQuest()
         else
-            equipTool("Sweet Chalice")
-            task.wait(1)
-            ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("CommF_"):InvokeServer("CakePrinceSpawner", true)
+            tween(CFrame.new(-2104.912841796875, 37.779563903808594, -11901.9716796875), true)
         end
-    elseif hasCup() then -- มีถ้วย แต่ยังไม่มีของคราฟถ้วยเสกบอส
-        local itemList = {{name = "Cocoa", id = 599}}
-        local count = checkItem(itemList)
-        if hasCup() and count >= 10 then
-            ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("CommF_"):InvokeServer("SweetChaliceNpc") -- คราฟถ้วย
+
+    end
+end
+
+local function getAllowPad() -- คืนค่า pad สีที่ยังไม่ได้เหยียบ
+    local allowedPad = {}
+
+    if not workspace.Map:FindFirstChild("Boat Castle") then 
+        tween(CFrame.new(-5454.80615234375, 1088.70654296875, -2734.853271484375), true)
+        return
+    end
+
+    for _, busoPad in pairs(workspace.Map["Boat Castle"].Summoner.Circle:GetChildren()) do
+        if busoPad:IsA("Part") then
+            local color = {
+                ["Really red"] = "Pure Red", -- สีแดง
+                ["Hot pink"] = "Winter Sky", -- สีชมพู
+                ["Oyster"] = "Snow White" -- สีขาว
+            }
+            local isActive = (busoPad.Part.BrickColor.Name == "Lime green")
+            if not isActive then
+                allowedPad[busoPad.BrickColor.Name] = {
+                    ["Position"] = busoPad.Position,
+                    ["Color"] = color[busoPad.BrickColor.Name]
+                }
+            end
+        end
+    end
+
+    if not next(allowedPad) then
+        return
+    end
+
+    return allowedPad
+
+end
+
+local function equipBusoColor(color)
+    local args = {
+        {
+            StorageName = color,
+            Type = "AuraSkin",
+            Context = "Equip"
+        }
+    }
+    game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/FruitCustomizerRF"):InvokeServer(unpack(args))
+end
+
+local function tapBusoColor()
+    local allowedPad = getAllowPad()
+
+    for key, value in pairs(allowedPad) do
+        equipBusoColor(value["Color"])
+        tween(CFrame.new(value["Position"]), true)
+        wait(0.2)
+    end
+
+end
+
+local function attackRipIndra()
+    local targetBoss = getConnectBoss({"rip_indra True Form"})
+
+    if targetBoss then
+        repeat wait()
+
+            if targetBoss and targetBoss:FindFirstChild("Humanoid") then
+                tween(CFrame.new(targetBoss.HumanoidRootPart.Position) * CFrame.new(0,30,0), false)
+                equipTool("Melee")
+                attCD = 0.5
+            else
+                break
+            end
+
+        until not targetBoss or humanoid.Health <= 0
+        isTweening = false
+    end
+end
+
+if getgenv().Configs["Mode"] == "valk" then
+    -- main
+    while getgenv().Flags["Main"] do wait()
+
+        if getConnectBoss({"rip_indra True Form"}) then
+            attackRipIndra()
+        elseif hasCup() then -- มีถ้วย
+            if getAllowPad() then
+                tapBusoColor()
+            else
+                equipTool("God's Chalice")
+                tween(CFrame.new(-5561.0708, 314.143372, -2663.10645, -0.294572771, 4.43978053e-07, 0.955629051, 2.37664494e-06, 1, 2.68008648e-07, -0.955629051, 2.35013886e-06, -0.294572771), true)
+            end
+        elseif not hasCup() then -- ถ้าไม่มีถ้วยเลยจะเข้าเงื่อนไขนี้
+            getCup()
+        end
+
+    end
+
+    -- farm
+    while getgenv().Flags["Farm"] do wait()
+
+        if getConnectBoss({"rip_indra True Form"}) then
+            attackRipIndra()
         else
-            farmCocoa()
+            tween(CFrame.new(-5454.80615234375, 1088.70654296875, -2734.853271484375), true)
         end
-    elseif (not hasCup() and not hasChalice()) then -- ถ้าไม่มีถ้วยเลยจะเข้าเงื่อนไขนี้
-        getCup()
+
     end
-
-    -- isTweening = false
-
 end
-
--- farm
-
-while getgenv().Flags["Farm"] do wait()
-
-    if getConnectBoss({"Dough King"}) then
-        attackDoughKing()
-    elseif getDgQuest() > 50 then
-        doDgQuest()
-    else
-        tween(CFrame.new(-2037.001953125, 57.84100341796875, -12550.6748046875), true)
-    end
-
-end
-
--- local args = {
--- 	"SweetChaliceNpc"
--- }
--- game:GetService("ReplicatedStorage"):WaitForChild("Remotes"):WaitForChild("CommF_"):InvokeServer("SweetChaliceNpc")
-
--- local args = {
--- 	"gravestoneEvent",
--- 	2,
--- 	true
--- }
--- game:GetService("ReplicatedStorage"):WaitForChild("Remotes"):WaitForChild("CommF_"):InvokeServer(unpack(args))
